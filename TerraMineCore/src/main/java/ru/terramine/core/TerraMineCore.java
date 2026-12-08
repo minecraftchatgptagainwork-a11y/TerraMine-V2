@@ -70,7 +70,7 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
         mutedData = YamlConfiguration.loadConfiguration(mutedFile);
         for (String id : mutedData.getStringList("players")) { try { muted.add(UUID.fromString(id)); } catch (IllegalArgumentException ignored) {} }
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String cmd : List.of("register","login","changepassword","god","fly","invsee","report","reports","reportresolve","unban","mute","unmute","terramine")) {
+        for (String cmd : List.of("register","login","changepassword","god","fly","invsee","report","reports","reportresolve","unban","mute","unmute","terramine","tmresetpassword")) {
             Objects.requireNonNull(getCommand(cmd), "Missing command " + cmd).setExecutor(this);
             getCommand(cmd).setTabCompleter(this);
         }
@@ -119,6 +119,37 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
 
     @Override public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
         String cmd = c.getName().toLowerCase(Locale.ROOT);
+        if (cmd.equals("tmresetpassword")) {
+            if (s instanceof Player) { s.sendMessage(msg("Эта команда доступна только из консоли сервера.")); return true; }
+            if (a.length != 2 || a[1].length() < 8 || a[1].length() > 64) {
+                s.sendMessage("Использование: tmresetpassword <игрок> <новый_пароль_от_8_до_64_символов>");
+                return true;
+            }
+            String targetName = a[0];
+            String targetId = null;
+            for (String id : users.getKeys(false)) {
+                if (targetName.equalsIgnoreCase(users.getString(id + ".name", ""))) { targetId = id; break; }
+            }
+            if (targetId == null) { s.sendMessage("Аккаунт игрока " + targetName + " не найден."); return true; }
+            String newSalt = salt();
+            try {
+                users.set(targetId + ".salt", newSalt);
+                users.set(targetId + ".hash", hash(a[1], Base64.getDecoder().decode(newSalt)));
+                users.set(targetId + ".fails", 0);
+                save(users, usersFile);
+                UUID targetUuid = UUID.fromString(targetId);
+                authenticated.remove(targetUuid);
+                Player online = Bukkit.getPlayer(targetUuid);
+                if (online != null) {
+                    online.kickPlayer("Пароль аккаунта был сброшен администрацией. Войди с новым паролем.");
+                }
+                s.sendMessage("Пароль аккаунта " + targetName + " успешно сброшен.");
+            } catch (Exception ex) {
+                s.sendMessage("Не удалось сбросить пароль: " + ex.getMessage());
+                getLogger().severe("Password reset failed: " + ex);
+            }
+            return true;
+        }
         if (cmd.equals("register") && s instanceof Player p) {
             if (a.length != 2 || !a[0].equals(a[1])) { p.sendMessage(msg("Использование: §e/register <пароль> <повтор>")); return true; }
             register(p, a[0]); return true;
@@ -229,7 +260,8 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
         sender.sendMessage(msg("Строительство запущено в отдельном мире TerraMine. Блоков в очереди: §e" + total));
         Bukkit.getScheduler().runTaskTimer(this, task -> {
             int batch = 0;
-            while (batch < 2500 && !buildQueue.isEmpty()) {
+            long deadline = System.nanoTime() + 4_000_000L;
+            while (batch < 400 && System.nanoTime() < deadline && !buildQueue.isEmpty()) {
                 BlockChange b = buildQueue.poll();
                 b.world().getBlockAt(b.x(), b.y(), b.z()).setType(b.material(), false);
                 batch++;
@@ -319,6 +351,17 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
             Block target=world.getBlockAt(location);
             if(target.getType()==Material.AIR) target.setBlockData(data,false);
         },6000L);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void restrictCommandsBeforeLogin(PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        if (logged(player)) return;
+        String raw = event.getMessage().trim();
+        String root = raw.split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        if (root.matches("/(?:[a-z0-9_-]+:)?(?:login|register)")) return;
+        event.setCancelled(true);
+        player.sendMessage(msg("Сначала войди или зарегистрируйся: §e/login§f или §e/register§f."));
     }
 
     @EventHandler public void onJoin(PlayerJoinEvent e) {
