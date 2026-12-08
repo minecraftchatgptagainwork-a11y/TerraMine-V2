@@ -30,3 +30,11 @@ jobs:
           python-version: "3.12"
       - name: Check D.Mine Python syntax
         run: python -m compileall -q D.Mine
+      - name: Upload built JAR files
+        uses: actions/upload-artifact@v4
+        with:
+          name: TerraMine-V2-JARs
+          path: |
+            TerraMineCore/target/*.jar
+            TerraMinePlugin/target/*.jar
+          if-no-files-found: error
