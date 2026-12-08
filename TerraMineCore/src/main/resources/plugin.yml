@@ -14,5 +14,8 @@ commands:
   report: {description: Жалоба на игрока, usage: /report <игрок> <причина>}
   reports: {description: Список открытых жалоб, usage: /reports}
   reportresolve: {description: Закрыть жалобу, usage: /reportresolve <номер>}
+  unban: {description: Разбан игрока, usage: /unban <ник>}
+  mute: {description: Запретить игроку писать в чат, usage: /mute <ник>}
+  unmute: {description: Снять мут с игрока, usage: /unmute <ник>}
 permissions:
   terramine.admin: {default: op, description: Доступ к административным командам TerraMine}
