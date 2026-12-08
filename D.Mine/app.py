@@ -258,6 +258,8 @@ class ServerProcess:
         self.cpu: float = 0.0
         self.state: str = "stopped"
         self.last_error: str = ""
+        self.logfile: Path | None = None
+        self.reader_thread: threading.Thread | None = None
 
     def _append_log(self, line: str, logfile: Path | None = None):
         line = line.rstrip("\r\n")
@@ -348,7 +350,9 @@ class ServerProcess:
             self.last_error = ""
             self._append_log("[D.Mine] Запускаем Minecraft-сервер…")
             logfile = folder / "logs" / "dmine-console.log"
-            threading.Thread(target=self._reader, args=(proc, logfile), daemon=True).start()
+            self.logfile = logfile
+            self.reader_thread = threading.Thread(target=self._reader, args=(proc, logfile), daemon=True)
+            self.reader_thread.start()
             return True, "Команда запуска отправлена. Подожди, пока сервер завершит загрузку."
 
     def stop(self) -> tuple[bool, str]:
@@ -385,7 +389,17 @@ class ServerProcess:
                     if self.process is proc:
                         self.state = "stopped"
                         self.started_at = None
-                        self._append_log("[D.Mine] Сервер остановлен.")
+                        self._append_log("[D.Mine] Сервер остановлен.", self.logfile)
+                reader = self.reader_thread
+                if reader and reader.is_alive():
+                    reader.join(timeout=5)
+                if self.logfile and self.logfile.is_file():
+                    try:
+                        archive = self.logfile.parent / f"console-{datetime.now().strftime('%Y%m%d-%H%M%S')}.txt"
+                        shutil.copy2(self.logfile, archive)
+                        self._append_log(f"[D.Mine] Архив консоли сохранён: {archive.name}")
+                    except OSError as exc:
+                        self._append_log(f"[D.Mine] Не удалось создать TXT-архив консоли: {exc}")
         threading.Thread(target=finish_stop, daemon=True).start()
         return True, "Сервер останавливается. Панель сообщит, когда процесс завершится."
 
@@ -397,9 +411,10 @@ class ServerProcess:
             if not self.running() or not self.process or not self.process.stdin:
                 return False, "Сервер сейчас не запущен."
             try:
+                self._append_log(f"[D.Mine] > {command}", self.logfile)
                 self.process.stdin.write(command + "\n")
                 self.process.stdin.flush()
-                return True, "Команда отправлена в консоль."
+                return True, "Команда отправлена в консоль. Ответ сервера появится в журнале."
             except (BrokenPipeError, OSError):
                 return False, "Не удалось отправить команду: процесс уже завершает работу."
 
