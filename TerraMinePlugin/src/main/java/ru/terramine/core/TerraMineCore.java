@@ -67,13 +67,14 @@ public final class TerraMineCore extends JavaPlugin implements CommandExecutor, 
         building = true;
         sender.sendMessage("§aПостроение запущено в отдельном мире §fTerraMine§a. Очередь блоков: §f"+queue.size());
         final int total = queue.size();
+        final World targetWorld = world;
         Bukkit.getScheduler().runTaskTimer(this, task -> {
             int batch = 0;
             while (batch < 3500 && !queue.isEmpty()) { BlockChange b=queue.poll(); b.world().getBlockAt(b.x(),b.y(),b.z()).setType(b.material(), false); batch++; }
             if (queue.isEmpty()) {
                 building=false; task.cancel();
                 sender.sendMessage("§aГотово! Построено изменений блоков: §f"+total+"§a. Существующий мир не затронут.");
-                if (sender instanceof Player p && args[1].equalsIgnoreCase("all")) p.teleport(world.getSpawnLocation());
+                if (sender instanceof Player p && args[1].equalsIgnoreCase("all")) p.teleport(targetWorld.getSpawnLocation());
             }
         }, 1L, 1L);
         return true;
