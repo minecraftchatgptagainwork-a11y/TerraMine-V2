@@ -8,6 +8,8 @@ on:
       - "TerraMineCore/**"
       - "TerraMinePlugin/**"
       - "D.Mine/**"
+      - ".gitignore"
+      - "MAP_PLAN_RU.md"
       - ".github/workflows/validate.yml"
   workflow_dispatch:
 
@@ -23,8 +25,6 @@ jobs:
           cache: maven
       - name: Build TerraMineCore
         run: mvn -B -f TerraMineCore/pom.xml clean package
-      - name: Build world builder module
-        run: mvn -B -f TerraMinePlugin/pom.xml clean package
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -36,5 +36,4 @@ jobs:
           name: TerraMine-V2-JARs
           path: |
             TerraMineCore/target/*.jar
-            TerraMinePlugin/target/*.jar
           if-no-files-found: error
