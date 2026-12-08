@@ -1,5 +1,5 @@
 name: TerraMineCore
-version: 0.1.0
+version: 0.2.0
 main: ru.terramine.core.TerraMineCore
 api-version: '1.20'
 author: TerraMine
@@ -18,5 +18,6 @@ commands:
   mute: {description: Запретить игроку писать в чат, usage: /mute <ник>}
   unmute: {description: Снять мут с игрока, usage: /unmute <ник>}
   terramine: {description: Построение отдельной карты TerraMine, usage: /terramine build <all|earth>, permission: terramine.admin}
+  tmresetpassword: {description: Сброс пароля аккаунта из консоли, usage: tmresetpassword <игрок> <новый_пароль>}
 permissions:
   terramine.admin: {default: op, description: Доступ к административным командам TerraMine}
