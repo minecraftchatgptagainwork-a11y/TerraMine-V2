@@ -1,0 +1,80 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "item/gold_nugget"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "custom_model_data": 1001
+      },
+      "model": "item/terramine/earth_token"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1002
+      },
+      "model": "item/terramine/stone_coin"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1003
+      },
+      "model": "item/terramine/sand_dinar"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1004
+      },
+      "model": "item/terramine/forest_crown"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1005
+      },
+      "model": "item/terramine/ice_crystal"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1006
+      },
+      "model": "item/terramine/cave_shard"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1007
+      },
+      "model": "item/terramine/nether_mark"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1008
+      },
+      "model": "item/terramine/jungle_leaf"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1009
+      },
+      "model": "item/terramine/deep_seal"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1010
+      },
+      "model": "item/terramine/crystal_spark"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1011
+      },
+      "model": "item/terramine/ancient_taler"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 1012
+      },
+      "model": "item/terramine/artifact_coin"
+    }
+  ]
+}

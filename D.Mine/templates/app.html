@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru" data-theme="{{ settings.get('theme','dark') }}">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{ settings.get('bg','#10151d') }}">
+  <meta name="csrf-token" content="{{ csrf }}">
+  <title>D.Mine — Панель управления</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <style>
+    :root{--accent:{{ settings.get('accent','#35c98b') }};--accent2:{{ settings.get('accent2','#1d8d72') }};--bg:{{ settings.get('bg','#10151d') }};--panel:{{ settings.get('panel','#171f2a') }};--radius:{{ settings.get('radius','18') }}px}
+  </style>
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body class="app-body" data-email="{{ current_email }}">
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand-lockup"><div class="brand-mark">D<span>.</span></div><div class="brand-copy"><b>D.Mine</b><small>SERVER CONTROL</small></div><button class="icon-btn sidebar-close" id="sidebarClose" aria-label="Закрыть меню">×</button></div>
+    <div class="side-caption">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <nav class="side-nav">
+      <button class="nav-link active" data-page="overview"><span class="nav-ico">◫</span>Обзор</button>
+      <button class="nav-link" data-page="servers"><span class="nav-ico">▣</span>Мои серверы</button>
+      <button class="nav-link" data-page="console"><span class="nav-ico">⌘</span>Консоль</button>
+      <button class="nav-link" data-page="players"><span class="nav-ico">♙</span>Игроки</button>
+      <button class="nav-link" data-page="files"><span class="nav-ico">▤</span>Файлы</button>
+      <button class="nav-link" data-page="plugins"><span class="nav-ico">◇</span>Плагины и моды</button>
+      <button class="nav-link" data-page="backups"><span class="nav-ico">◷</span>Резервные копии</button>
+    </nav>
+    <div class="side-caption side-caption-spaced">СИСТЕМА</div>
+    <nav class="side-nav">
+      <button class="nav-link" data-page="settings"><span class="nav-ico">⚙</span>Настройки</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="local-status"><span class="status-pulse"></span><div><b>Локальный режим</b><small>Панель на этом ПК</small></div></div>
+      <div class="account-row"><div class="avatar">{{ current_email[:1]|upper }}</div><div class="account-copy"><b>{{ current_email }}</b><small>Владелец</small></div><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="icon-btn" type="submit" title="Выйти">↪</button></form></div>
+    </div>
+  </aside>
+
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left"><button class="icon-btn menu-toggle" id="menuToggle" aria-label="Открыть меню">☰</button><div><div class="crumb">D.Mine <span>/</span> <b id="crumbTitle">Обзор</b></div><div class="topbar-sub">Управляй своим игровым миром</div></div></div>
+      <div class="topbar-right"><div class="server-select-wrap"><span class="server-live-dot"></span><select id="activeServerSelect" aria-label="Активный сервер"></select></div><div class="top-date" id="localClock">--:--</div></div>
+    </header>
+
+    <div class="content-wrap">
+      <!-- OVERVIEW -->
+      <section class="view active" id="view-overview">
+        <div class="page-heading"><div><div class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1>Обзор сервера</h1><p class="muted">Всё важное о твоём сервере — в одном месте.</p></div><button class="btn soft" id="refreshOverview">↻ Обновить</button></div>
+        <div class="welcome-banner"><div class="banner-copy"><div class="banner-tag"><span></span> D.MINE CONTROL CENTER</div><h2>Твой сервер.<br><em>Твои правила.</em></h2><p>Запускай мир, управляй игроками и береги свои данные.</p><div class="banner-actions"><button class="btn primary" id="bannerStart">▶ Запустить сервер</button><button class="btn outline-light" data-goto="console">Открыть консоль <span>↗</span></button></div></div><div class="banner-art"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="cube"><span> D </span></div><div class="art-chip chip-one">JAVA 21</div><div class="art-chip chip-two">SERVER</div></div></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>СТАТУС СЕРВЕРА</span><span class="stat-icon">◉</span></div><div class="stat-value" id="overviewStatus">Не запущен</div><div class="stat-foot"><span class="status-label" id="overviewStatusHint">Ожидает запуска</span></div></article>
+          <article class="stat-card"><div class="stat-top"><span>ИГРОКИ ОНЛАЙН</span><span class="stat-icon">♙</span></div><div class="stat-value" id="overviewPlayers">— <small>/ —</small></div><div class="stat-foot">Данные из консоли сервера</div></article>
+          <article class="stat-card"><div class="stat-top"><span>ПАМЯТЬ JAVA</span><span class="stat-icon">▥</span></div><div class="stat-value" id="overviewMemory">— <small>МБ</small></div><div class="stat-foot" id="overviewCpu">CPU: —</div></article>
+          <article class="stat-card"><div class="stat-top"><span>ЯДРО / ВЕРСИЯ</span><span class="stat-icon">◇</span></div><div class="stat-value compact" id="overviewVersion">Paper</div><div class="stat-foot" id="overviewJar">server.jar · не загружен</div></article>
+        </div>
+        <div class="two-col-grid">
+          <article class="panel-card"><div class="panel-head"><div><h3>Управление сервером</h3><p>Быстрые действия для выбранного сервера</p></div><span class="panel-icon">⌁</span></div><div class="control-row"><button class="btn primary" id="startServer">▶ Запустить</button><button class="btn" id="stopServer">■ Остановить</button><button class="btn" id="restartServer">↻ Перезапустить</button></div><div class="inline-hint" id="serverHint">Для запуска добавь JAR-файл и проверь eula.txt.</div></article>
+          <article class="panel-card"><div class="panel-head"><div><h3>Быстрые действия</h3><p>Инструменты администратора</p></div><span class="panel-icon">✧</span></div><div class="quick-grid"><button class="quick-action" data-goto="players"><span>♙</span><b>Игроки</b><small>Whitelist и права</small></button><button class="quick-action" data-goto="plugins"><span>◇</span><b>Плагины</b><small>JAR-файлы</small></button><button class="quick-action" data-goto="backups"><span>◷</span><b>Бэкапы</b><small>Сохранность мира</small></button><button class="quick-action" data-goto="files"><span>▤</span><b>Файлы</b><small>Конфигурации</small></button></div></article>
+        </div>
+        <div class="bottom-grid"><article class="panel-card"><div class="panel-head"><div><h3>Недавние резервные копии</h3><p>Последние сохранения мира</p></div><button class="text-btn" data-goto="backups">Все копии →</button></div><div id="recentBackups" class="empty-state slim">Пока нет резервных копий.</div></article><article class="panel-card"><div class="panel-head"><div><h3>Начало работы</h3><p>Подготовь свой первый сервер</p></div></div><div class="check-list"><div><span class="check-step">1</span><div><b>Загрузи ядро сервера</b><small>Paper, Purpur, Vanilla, Fabric или Forge</small></div></div><div><span class="check-step">2</span><div><b>Проверь Java и EULA</b><small>Java 21 и ручное подтверждение лицензии</small></div></div><div><span class="check-step">3</span><div><b>Создай первую копию</b><small>Сохрани мир перед настройкой</small></div></div></div></article></div>
+      </section>
+
+      <!-- SERVERS -->
+      <section class="view" id="view-servers">
+        <div class="page-heading"><div><div class="eyebrow">УПРАВЛЕНИЕ</div><h1>Мои серверы</h1><p class="muted">Добавляй несколько локальных серверов и переключайся между ними.</p></div><button class="btn primary" id="addServerBtn">＋ Новый сервер</button></div>
+        <div class="server-list" id="serverList"></div>
+        <article class="panel-card server-config-panel"><div class="panel-head"><div><h3>Параметры выбранного сервера</h3><p>Подключение существующей папки, ядро Java и выделяемая память</p></div><span class="panel-icon">⚙</span></div>
+          <div class="form-grid">
+            <label class="field">Название сервера<input id="serverName" maxlength="40" placeholder="Мой сервер"></label>
+            <label class="field">Тип ядра<select id="serverSoftware"><option>Paper</option><option>Purpur</option><option>Vanilla</option><option>Fabric</option><option>Forge</option><option>Quilt</option></select></label>
+            <label class="field">Версия Minecraft<input id="serverVersion" placeholder="Например, 1.20.1"></label>
+            <label class="field span-2">Полный путь к папке существующего сервера<input id="serverFolder" placeholder="C:\Users\...\TerraMine-Test"></label>
+            <label class="field">Имя JAR-файла<input id="serverJar" placeholder="server.jar"></label>
+            <label class="field span-2">Путь к Java<input id="serverJava" placeholder="java или полный путь к java.exe"></label>
+            <label class="field">Минимум RAM, ГБ<input id="serverMinRam" type="number" min="1" max="24"></label>
+            <label class="field">Максимум RAM, ГБ<input id="serverMaxRam" type="number" min="1" max="24"></label>
+          </div>
+          <div class="form-actions"><button class="btn primary" id="saveServerConfig">Сохранить параметры</button><span class="muted small" id="serverFolderPath">Папка: —</span></div>
+          <div class="upload-strip"><div><b>Файл ядра сервера (.jar)</b><small>Файл будет помещён в папку выбранного сервера.</small></div><label class="btn soft file-pick">Выбрать JAR<input type="file" id="serverJarUpload" accept=".jar,application/java-archive" hidden></label></div>
+          <div class="notice info">D.Mine не скачивает и не распространяет ядра. Загружай серверный JAR из официального источника выбранного проекта. Для запуска также нужен файл <code>eula.txt</code> с <code>eula=true</code> после ознакомления с лицензией Minecraft.</div>
+        </article>
+      </section>
+
+      <!-- CONSOLE -->
+      <section class="view" id="view-console">
+        <div class="page-heading"><div><div class="eyebrow">МОНИТОРИНГ</div><h1>Консоль сервера</h1><p class="muted">Журнал работы и команды Minecraft.</p></div><div class="heading-actions"><span class="console-state" id="consoleState">● Не запущен</span><button class="btn soft" id="clearConsole">Очистить экран</button></div></div>
+        <article class="console-card"><div class="console-toolbar"><div class="console-lights"><i></i><i></i><i></i></div><span id="consoleServerName">server@dmine</span><span class="console-live">LOCAL CONSOLE</span></div><div class="console-output" id="consoleOutput"><div class="console-welcome">D.Mine Console · Ожидание запуска сервера…</div></div><form class="console-input-row" id="consoleForm"><span class="console-prompt">›</span><input id="consoleCommand" placeholder="Введите команду Minecraft, например: list" autocomplete="off"><button class="btn primary" type="submit">Отправить</button></form></article>
+        <div class="notice info">Команды отправляются только в консоль запущенного Minecraft-процесса. Это не командная строка Windows.</div>
+      </section>
+
+      <!-- PLAYERS -->
+      <section class="view" id="view-players">
+        <div class="page-heading"><div><div class="eyebrow">СООБЩЕСТВО</div><h1>Игроки и доступ</h1><p class="muted">Whitelist, права оператора и блокировки игроков.</p></div><button class="btn soft" id="refreshPlayers">↻ Запросить список</button></div>
+        <div class="two-col-grid players-layout"><article class="panel-card"><div class="panel-head"><div><h3>Управление игроком</h3><p>Введи точный игровой ник</p></div><span class="panel-icon">♙</span></div><label class="field">Ник игрока<input id="playerName" maxlength="16" placeholder="MinecraftNick" pattern="[A-Za-z0-9_]{3,16}"></label><div class="player-action-grid"><button class="btn soft" data-player-action="whitelist_add">＋ В whitelist</button><button class="btn soft" data-player-action="whitelist_remove">− Из whitelist</button><button class="btn soft" data-player-action="op">★ Выдать OP</button><button class="btn soft" data-player-action="deop">☆ Снять OP</button><button class="btn danger-soft" data-player-action="ban">⊘ Заблокировать</button><button class="btn" data-player-action="pardon">↶ Разблокировать</button></div><p class="tiny muted">Команды выполняются сразу на выбранном сервере. Выдавай OP только тем, кому доверяешь.</p></article><article class="panel-card"><div class="panel-head"><div><h3>Онлайн</h3><p>Последний ответ команды /list</p></div><span class="panel-icon">◎</span></div><div class="player-count" id="playersCount">— <small>игроков онлайн</small></div><div class="notice info">Нажми «Запросить список», чтобы отправить команду <code>list</code>. Список ников появится в консоли сервера.</div><button class="btn soft" id="playersListCommand">Выполнить /list</button></article></div>
+      </section>
+
+      <!-- FILES -->
+      <section class="view" id="view-files">
+        <div class="page-heading"><div><div class="eyebrow">ХРАНИЛИЩЕ</div><h1>Файлы сервера</h1><p class="muted">Просмотр каталогов и редактирование текстовых конфигураций.</p></div><button class="btn soft" id="reloadFiles">↻ Обновить</button></div>
+        <article class="panel-card file-card"><div class="file-toolbar"><div class="breadcrumbs" id="fileBreadcrumbs">/</div><span class="muted small">Только папка выбранного сервера</span></div><div class="file-table-head"><span>Имя</span><span>Изменён</span><span>Размер</span><span></span></div><div id="fileList" class="file-list"><div class="empty-state">Загрузка файлов…</div></div></article>
+        <div class="notice info">Для безопасности файловый раздел не открывает системные папки Windows. Редактирование доступно для небольших текстовых конфигов; JAR-файлы загружаются через раздел «Плагины и моды».</div>
+      </section>
+
+      <!-- PLUGINS -->
+      <section class="view" id="view-plugins">
+        <div class="page-heading"><div><div class="eyebrow">РАСШИРЕНИЯ</div><h1>Плагины и моды</h1><p class="muted">Управляй JAR-файлами в папках plugins и mods.</p></div></div>
+        <div class="two-col-grid"><article class="panel-card"><div class="panel-head"><div><h3>Плагины</h3><p>Для Paper / Purpur и совместимых ядер</p></div><span class="panel-icon">◇</span></div><div id="pluginList" class="extension-list"><div class="empty-state slim">Загрузка…</div></div><label class="upload-drop"><span class="upload-plus">＋</span><b>Добавить плагин .jar</b><small>Нажми, чтобы выбрать файл</small><input type="file" id="pluginUpload" accept=".jar,application/java-archive" hidden></label></article>
+          <article class="panel-card"><div class="panel-head"><div><h3>Моды</h3><p>Для Fabric / Forge / Quilt</p></div><span class="panel-icon">✧</span></div><div id="modList" class="extension-list"><div class="empty-state slim">Загрузка…</div></div><label class="upload-drop"><span class="upload-plus">＋</span><b>Добавить мод .jar</b><small>Нажми, чтобы выбрать файл</small><input type="file" id="modUpload" accept=".jar,application/java-archive" hidden></label></article></div>
+        <article class="panel-card" style="margin-top:14px"><div class="panel-head"><div><h3>Установка по ссылке</h3><p>Вставь прямую HTTPS-ссылку, которая заканчивается на .jar</p></div><span class="panel-icon">↓</span></div><div class="form-grid"><label class="field span-2">Прямая ссылка на файл .jar<input id="extensionUrl" type="url" placeholder="https://…/plugin.jar" autocomplete="off"></label><label class="field">Тип расширения<select id="extensionKind"><option value="plugins">Плагин (Paper)</option><option value="mods">Мод</option></select></label><div class="form-actions" style="align-self:end;margin-top:0"><button class="btn primary" id="extensionDownload">Скачать и установить</button></div></div><p class="muted tiny" style="margin-top:10px">Ссылки на страницы каталога не подходят — нужна прямая ссылка на JAR. Перенаправления блокируются из соображений безопасности.</p></article>
+        <div class="notice warning">Загружай расширения только из доверенных источников. После установки или включения потребуется перезапуск сервера. Новые плагины для Paper 1.20.1 не загружай, пока сервер работает.</div>
+      </section>
+
+      <!-- BACKUPS -->
+      <section class="view" id="view-backups">
+        <div class="page-heading"><div><div class="eyebrow">СОХРАННОСТЬ ДАННЫХ</div><h1>Резервные копии</h1><p class="muted">Создавай архивы мира, скачивай их и восстанавливай файлы.</p></div><button class="btn primary" id="createBackup">＋ Создать копию</button></div>
+        <div class="backup-summary-grid"><div class="mini-stat"><span>РЕЗЕРВНЫХ КОПИЙ</span><b id="backupTotal">0</b></div><div class="mini-stat"><span>АВТОМАТИЧЕСКИ</span><b id="backupAuto">Каждые 24 ч</b></div><div class="mini-stat"><span>ПАПКА ХРАНЕНИЯ</span><b class="path-value" id="backupLocation">—</b></div></div>
+        <article class="panel-card"><div class="panel-head"><div><h3>История копий</h3><p>Архивы выбранного сервера</p></div><button class="text-btn" id="reloadBackups">Обновить список ↻</button></div><div class="backup-table-head"><span>Архив</span><span>Дата</span><span>Размер</span><span>Тип</span><span>Действия</span></div><div id="backupList" class="backup-list"><div class="empty-state">Пока нет копий.</div></div></article>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="page-heading"><div><div class="eyebrow">ПЕРСОНАЛИЗАЦИЯ И СИСТЕМА</div><h1>Настройки</h1><p class="muted">Внешний вид, резервное копирование, почта и безопасность аккаунта.</p></div></div>
+        <div class="settings-layout">
+          <div class="settings-tabs"><button class="settings-tab active" data-settings-tab="appearance">◐ Оформление</button><button class="settings-tab" data-settings-tab="backup">◷ Бэкапы и почта</button><button class="settings-tab" data-settings-tab="account">♙ Аккаунт</button><button class="settings-tab" data-settings-tab="system">⚙ Система</button></div>
+          <div class="settings-content">
+            <section class="settings-pane active" id="settings-appearance"><div class="section-title"><h3>Настроить оформление</h3><p>Все цвета применяются сразу ко всей панели.</p></div><div class="theme-options"><button class="theme-choice active" data-theme-choice="dark"><span class="theme-preview dark-preview"></span><b>Тёмная</b></button><button class="theme-choice" data-theme-choice="light"><span class="theme-preview light-preview"></span><b>Светлая</b></button></div><div class="form-grid color-grid"><label class="field color-field">Основной цвет <input type="color" id="settingAccent" value="{{ settings.get('accent','#35c98b') }}"></label><label class="field color-field">Второй цвет <input type="color" id="settingAccent2" value="{{ settings.get('accent2','#1d8d72') }}"></label><label class="field color-field">Фон панели <input type="color" id="settingBg" value="{{ settings.get('bg','#10151d') }}"></label><label class="field color-field">Цвет карточек <input type="color" id="settingPanel" value="{{ settings.get('panel','#171f2a') }}"></label><label class="field">Скругление карточек<select id="settingRadius"><option value="12" {% if settings.get('radius')=='12' %}selected{% endif %}>Небольшое</option><option value="18" {% if settings.get('radius','18')=='18' %}selected{% endif %}>Среднее</option><option value="24" {% if settings.get('radius')=='24' %}selected{% endif %}>Большое</option><option value="30" {% if settings.get('radius')=='30' %}selected{% endif %}>Максимальное</option></select></label></div><div class="form-actions"><button class="btn primary" id="saveAppearance">Сохранить оформление</button><button class="btn" id="resetAppearance">Сбросить</button></div></section>
+            <section class="settings-pane" id="settings-backup"><div class="section-title"><h3>Автоматическое резервное копирование</h3><p>Копии создаются локально на этом компьютере.</p></div><div class="form-grid"><label class="field">Интервал, часов<input type="number" min="1" max="720" id="backupInterval" value="{{ settings.get('backup_interval_hours','24') }}"></label><label class="field">Сколько копий хранить<input type="number" min="1" max="100" id="backupRetention" value="{{ settings.get('max_backups','10') }}"></label></div><hr class="soft-divider"><div class="section-title"><h3>Отправка бэкапов на Gmail</h3><p>Для Gmail потребуется пароль приложения, а не обычный пароль от аккаунта.</p></div><div class="form-grid"><label class="field">Почта получателя<input type="email" id="notifyEmail" placeholder="you@gmail.com" value="{{ settings.get('notify_email','') }}"></label><label class="field">Gmail для отправки<input type="email" id="smtpUser" placeholder="sender@gmail.com" value="{{ settings.get('smtp_user','') }}"></label><label class="field">SMTP-сервер<input type="text" id="smtpHost" value="{{ settings.get('smtp_host','smtp.gmail.com') }}"></label><label class="field">SMTP-порт<input type="number" id="smtpPort" value="{{ settings.get('smtp_port','465') }}"></label><label class="field span-2">Пароль приложения Gmail<input type="password" id="smtpPassword" placeholder="Оставь пустым, чтобы не менять сохранённый пароль" autocomplete="new-password"></label></div><label class="toggle-row"><span><b>Отправлять архивы и уведомления на почту</b><small>Архивы до 20 МБ прикрепляются к письму. Большие сохраняются локально.</small></span><input type="checkbox" id="backupEmailEnabled" {% if settings.get('backup_email_enabled')=='1' %}checked{% endif %}><i></i></label><div class="form-actions"><button class="btn primary" id="saveBackupSettings">Сохранить настройки</button><button class="btn" id="testEmail">Отправить тест</button></div><div class="notice warning">Не отправляй сюда обычный пароль Gmail. Создай отдельный пароль приложения в настройках безопасности Google и вводи его только в это локальное поле. D.Mine шифрует его локальным ключом на этом ПК.</div></section>
+            <section class="settings-pane" id="settings-account"><div class="section-title"><h3>Аккаунт владельца</h3><p>{{ current_email }}</p></div><div class="form-grid"><label class="field span-2">Текущий пароль<input type="password" id="currentPassword" autocomplete="current-password"></label><label class="field span-2">Новый пароль<input type="password" id="newPassword" minlength="10" autocomplete="new-password" placeholder="Не менее 10 символов"></label><label class="field span-2">Повтори новый пароль<input type="password" id="confirmPassword" minlength="10" autocomplete="new-password"></label></div><div class="form-actions"><button class="btn primary" id="changePassword">Изменить пароль</button></div><div class="notice info">Пароль хранится в виде криптографического хеша. Регистрация после создания первого аккаунта закрыта: панель рассчитана на одного локального владельца.</div></section>
+            <section class="settings-pane" id="settings-system"><div class="section-title"><h3>Системная информация</h3><p>Папки и режим работы D.Mine.</p></div><div class="system-info"><div><span>Адрес панели</span><b>http://127.0.0.1:8000</b></div><div><span>Каталог серверов</span><b id="systemServersPath">—</b></div><div><span>Каталог бэкапов</span><b id="systemBackupsPath">—</b></div><div><span>Режим доступа</span><b><span class="green-text">● Только этот компьютер</span></b></div></div><div class="notice warning">Не открывай порт панели в роутере и не подключай к ней публичный туннель. Для друзей можно отдельно использовать туннель игрового порта Minecraft, не веб-панели.</div></section>
+          </div>
+        </div>
+      </section>
+    </div>
+    <footer class="app-footer"><span>D.Mine <b>2.0</b></span><span>Создано для управления твоим Minecraft-миром</span></footer>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal-backdrop" id="editorModal"><div class="modal-card editor-modal"><div class="modal-head"><div><div class="eyebrow">РЕДАКТОР ФАЙЛА</div><h3 id="editorTitle">config.yml</h3></div><button class="icon-btn" id="closeEditor">×</button></div><textarea id="editorContent" spellcheck="false"></textarea><div class="form-actions"><button class="btn" id="cancelEditor">Отмена</button><button class="btn primary" id="saveEditor">Сохранить файл</button></div></div></div>
+<div class="modal-backdrop" id="newServerModal"><div class="modal-card small-modal"><div class="modal-head"><div><div class="eyebrow">НОВЫЙ ПРОФИЛЬ</div><h3>Добавить сервер</h3></div><button class="icon-btn" id="closeNewServer">×</button></div><label class="field">Название<input id="newServerName" placeholder="Например, Survival"></label><label class="field">Тип ядра<select id="newServerSoftware"><option>Paper</option><option>Purpur</option><option>Vanilla</option><option>Fabric</option><option>Forge</option><option>Quilt</option></select></label><div class="form-actions"><button class="btn" id="cancelNewServer">Отмена</button><button class="btn primary" id="createNewServer">Создать профиль</button></div></div></div>
+</body>
+</html>

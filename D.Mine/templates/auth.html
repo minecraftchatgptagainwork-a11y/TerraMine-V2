@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151d"><title>{% if mode == 'register' %}Создание аккаунта{% else %}Вход{% endif %} · D.Mine</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="auth-body">
+  <div class="auth-glow"></div>
+  <main class="auth-wrap">
+    <div class="auth-brand"><div class="brand-mark">D<span>.</span></div><div><strong>D.Mine</strong><small>Панель управления Minecraft</small></div></div>
+    <section class="auth-card">
+      <div class="eyebrow">ЛОКАЛЬНАЯ ПАНЕЛЬ</div>
+      {% if mode == 'register' %}
+        <h1>Создай аккаунт</h1><p class="muted">Это будет единственный аккаунт владельца на этом компьютере.</p>
+        <form method="post" class="auth-form">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <label>Электронная почта<input type="email" name="email" placeholder="you@gmail.com" autocomplete="email" required maxlength="254"></label>
+          <label>Пароль<input type="password" name="password" placeholder="Минимум 10 символов" autocomplete="new-password" minlength="10" required></label>
+          <label>Повтори пароль<input type="password" name="confirm" placeholder="Ещё раз пароль" autocomplete="new-password" minlength="10" required></label>
+          <button class="btn primary wide" type="submit">Создать аккаунт <span>→</span></button>
+        </form>
+      {% else %}
+        <h1>С возвращением</h1><p class="muted">Войди, чтобы открыть панель управления.</p>
+        <form method="post" class="auth-form">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <label>Электронная почта<input type="email" name="email" placeholder="you@gmail.com" autocomplete="username" required maxlength="254"></label>
+          <label>Пароль<input type="password" name="password" placeholder="Твой пароль" autocomplete="current-password" required></label>
+          <button class="btn primary wide" type="submit">Войти <span>→</span></button>
+        </form>
+      {% endif %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}{% endif %}
+      {% endwith %}
+      <div class="auth-foot"><span class="tiny-dot"></span> Доступ только с этого компьютера</div>
+    </section>
+    <p class="auth-legal">D.Mine хранит данные локально. Не открывай доступ к веб-панели из Интернета.</p>
+  </main>
+</body>
+</html>

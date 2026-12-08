@@ -1,0 +1,18 @@
+name: TerraMineCore
+version: 0.1.0
+main: ru.terramine.core.TerraMineCore
+api-version: '1.20'
+author: TerraMine
+description: Русскоязычная авторизация, модерация и базовые команды TerraMine
+commands:
+  register: {description: Регистрация, usage: /register <пароль> <повтор>}
+  login: {description: Вход, usage: /login <пароль>}
+  changepassword: {description: Смена пароля, usage: /changepassword <новый> <повтор>}
+  god: {description: Режим бога, usage: /god}
+  fly: {description: Полёт, usage: /fly}
+  invsee: {description: Просмотр инвентаря, usage: /invsee <игрок>}
+  report: {description: Жалоба на игрока, usage: /report <игрок> <причина>}
+  reports: {description: Список открытых жалоб, usage: /reports}
+  reportresolve: {description: Закрыть жалобу, usage: /reportresolve <номер>}
+permissions:
+  terramine.admin: {default: op, description: Доступ к административным командам TerraMine}

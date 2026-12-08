@@ -1,0 +1,13 @@
+name: TerraMineCore
+version: 1.0.0
+main: ru.terramine.core.TerraMineCore
+api-version: '1.20'
+author: TerraMine
+commands:
+  terramine:
+    description: TerraMine world builder
+    usage: /terramine build <all|earth>
+    permission: terramine.admin
+permissions:
+  terramine.admin:
+    default: op
