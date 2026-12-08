@@ -19,3 +19,5 @@ commands:
   unmute: {description: Снять мут с игрока, usage: /unmute <ник>}
 permissions:
   terramine.admin: {default: op, description: Доступ к административным командам TerraMine}
+
+  terramine: {description: Построение отдельной карты TerraMine, usage: /terramine build <all|earth>}
