@@ -295,6 +295,13 @@ class ServerProcess:
                         self.state = "stopped" if code == 0 else "error"
                         if code not in (0, None):
                             self.last_error = f"Процесс завершился с кодом {code}"
+            # Archive after stdout reaches EOF, so natural crashes and manual stops are both covered.
+            try:
+                archive = logfile.parent / f"console-{datetime.now().strftime('%Y%m%d-%H%M%S')}.txt"
+                self._append_log(f"[D.Mine] Консоль завершена. TXT-архив: {archive.name}", logfile)
+                shutil.copy2(logfile, archive)
+            except OSError as exc:
+                self._append_log(f"[D.Mine] Не удалось создать TXT-архив консоли: {exc}")
 
     def running(self) -> bool:
         with self.lock:
@@ -390,16 +397,6 @@ class ServerProcess:
                         self.state = "stopped"
                         self.started_at = None
                         self._append_log("[D.Mine] Сервер остановлен.", self.logfile)
-                reader = self.reader_thread
-                if reader and reader.is_alive():
-                    reader.join(timeout=5)
-                if self.logfile and self.logfile.is_file():
-                    try:
-                        archive = self.logfile.parent / f"console-{datetime.now().strftime('%Y%m%d-%H%M%S')}.txt"
-                        shutil.copy2(self.logfile, archive)
-                        self._append_log(f"[D.Mine] Архив консоли сохранён: {archive.name}")
-                    except OSError as exc:
-                        self._append_log(f"[D.Mine] Не удалось создать TXT-архив консоли: {exc}")
         threading.Thread(target=finish_stop, daemon=True).start()
         return True, "Сервер останавливается. Панель сообщит, когда процесс завершится."
 
