@@ -1,0 +1,28 @@
+# Python / D.Mine local state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+D.Mine/instance/
+*.sqlite
+*.sqlite3
+*.db
+*.key
+.env
+.env.*
+# Runtime logs, backups and generated server data
+*.log
+logs/
+backups/
+Backups/
+world/
+world_nether/
+world_the_end/
+# Java build output
+**/target/
+*.class
+# Local IDE files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
