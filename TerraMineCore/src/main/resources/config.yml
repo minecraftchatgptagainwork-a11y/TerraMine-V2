@@ -1,2 +1,20 @@
-# Настройки TerraMineCore
+# Настройки TerraMineCore для Paper 1.20.1
 language: ru
+
+# Баланс XP — стартовые значения для тестирования, их можно менять.
+# XP начисляется только за успешную добычу разрешённого блока в шахте.
+progression:
+  enabled: true
+  default-xp-per-block: 1
+  base-xp-per-level: 100
+  xp-growth-per-level: 50
+  max-level: 100
+  xp-by-block: {}
+
+# Если в server.properties уже задан resource-pack, Paper сам отправит его игрокам.
+# Эти поля используются плагином как резервный вариант, если URL в server.properties пуст.
+# Нужен прямой публичный HTTPS URL на ZIP-файл и его SHA-1 (40 шестнадцатеричных символов).
+resource-pack:
+  url: ""
+  sha1: ""
+  required: true
