@@ -1,13 +1,16 @@
 name: TerraMineCore
-version: 0.2.0
+version: 0.3.0
 main: ru.terramine.core.TerraMineCore
 api-version: '1.20'
 author: TerraMine
-description: Русскоязычная авторизация, модерация и базовые команды TerraMine
+description: Русскоязычное ядро TerraMine с авторизацией, GUI, TM-экономикой и прогрессией
 commands:
   register: {description: Регистрация, usage: /register <пароль> <повтор>}
   login: {description: Вход, usage: /login <пароль>}
   changepassword: {description: Смена пароля, usage: /changepassword <новый> <повтор>}
+  menu: {description: Красивое личное меню TerraMine, usage: /menu, aliases: [меню]}
+  tmbalance: {description: Управление балансом TM, usage: /tmbalance <set|add|take> <игрок> <TM>, permission: terramine.admin}
+  tmadmin: {description: Администрирование прогрессии TerraMine, usage: /tmadmin <givecoins|givexp|setlevel|unlockmine|reset> <игрок> <значение>, permission: terramine.admin}
   god: {description: Режим бога, usage: /god}
   fly: {description: Полёт, usage: /fly}
   invsee: {description: Просмотр инвентаря, usage: /invsee <игрок>}
