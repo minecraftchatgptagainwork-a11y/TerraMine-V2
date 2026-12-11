@@ -234,7 +234,7 @@ public final class TerraMineMenu implements Listener {
                 "",
                 "§8Валюта личного аккаунта"
         )));
-        inventory.setItem(13, item(Material.EXPERIENCE_BOTTLE, 0, "§b§lОпыт шахтёра", List.of(
+        inventory.setItem(13, item(Material.EXPERIENCE_BOTTLE, 20261233, "§b§lОпыт шахтёра", List.of(
                 "§fВсего опыта: §b" + number(totalXp) + " XP",
                 "§fДо следующего уровня: §b" + number(Math.max(0L, needed - xpIntoLevel(uuid))) + " XP",
                 "",
@@ -309,6 +309,31 @@ public final class TerraMineMenu implements Listener {
                 "§aНажми, чтобы прочитать"
         )));
         inventory.setItem(49, item(Material.BARRIER, 0, "§cЗакрыть", List.of("§7Закрыть меню")));
+        player.openInventory(inventory);
+        playClick(player);
+    }
+
+    private void openWallet(Player player) {
+        UUID uuid = player.getUniqueId();
+        Inventory inventory = createMenu("wallet", "§8✦ §6TerraMine §8• §fКошелёк");
+        inventory.setItem(22, item(Material.GOLD_NUGGET, 20261208, "§6§lTerraMine Coin", List.of(
+                "§e" + number(balance(uuid)) + " TM",
+                "",
+                "§7Твой личный баланс",
+                "§8Баланс сохраняется за UUID игрока"
+        )));
+        inventory.setItem(30, item(Material.PAPER, 0, "§f§lИстория операций", List.of(
+                "§7Последние начисления и списания",
+                "§7Операции отображаются в разделе истории",
+                "",
+                "§eНажми, чтобы открыть журнал"
+        )));
+        inventory.setItem(32, item(Material.GOLD_INGOT, 0, "§e§lКак получить TM", List.of(
+                "§7TM будет начисляться игровыми системами",
+                "§8Магазин и награды подключаются отдельными этапами",
+                "§cПродажа и получение TM пока не реализованы"
+        )));
+        addFooter(inventory);
         player.openInventory(inventory);
         playClick(player);
     }
@@ -599,6 +624,7 @@ public final class TerraMineMenu implements Listener {
         switch (holder.page) {
             case "main" -> {
                 switch (slot) {
+                    case 10 -> openWallet(player);
                     case 19 -> openStorage(player);
                     case 21 -> openMines(player);
                     case 23 -> openTools(player);
@@ -609,7 +635,7 @@ public final class TerraMineMenu implements Listener {
                     case 30 -> openProgressPage(player, "rewards", "Награды", Material.FIREWORK_STAR, 20261262,
                             List.of("§7Награды за прогресс и достижения.", "§8Получение наград пока не активировано."));
                     
-                    case 10, 13, 16, 32 -> openStatistics(player);
+                    case 13, 16, 32 -> openStatistics(player);
                     case 34 -> openHistory(player);
                     case 40 -> openSettings(player);
                     case 42 -> openHelp(player);
@@ -629,6 +655,9 @@ public final class TerraMineMenu implements Listener {
                         return;
                     }
                 }
+            }
+            case "wallet" -> {
+                if (slot == 30) openHistory(player);
             }
             case "settings" -> {
                 if (slot == 22) {
