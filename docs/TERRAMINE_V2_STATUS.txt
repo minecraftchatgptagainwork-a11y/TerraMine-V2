@@ -65,7 +65,7 @@ https://github.com/minecraftchatgptagainwork-a11y/TerraMine-V2/blob/v2-developme
 - Базовые административные команды tmadmin и tmbalance.
 - Конфигурация уровней/XP и резервной отправки ресурс-пака.
 - Логирование статуса загрузки ресурс-пака.
-- Maven-версия TerraMineCore 0.3.0.
+- Maven-версия TerraMineCore 0.3.1.
 
 Не считать завершёнными:
 - квесты, награды, улучшения и покупку инструментов;
@@ -74,7 +74,7 @@ https://github.com/minecraftchatgptagainwork-a11y/TerraMine-V2/blob/v2-developme
 - постоянный внешний HTTPS-хостинг ZIP ресурс-пака.
 
 Проверка GitHub Actions:
-- run 48812691921 завершился успешно: Maven build, Python compileall D.Mine и загрузка JAR-артефакта.
+- run 48813479695 завершил Maven-сборку, проверку Python и создал JAR-артефакт: Maven build, Python compileall D.Mine и загрузка JAR-артефакта.
 
 Архив сервера 6.zip:
 - локальные исходники TerraMineCore 0.3.3 и JAR 0.3.4-GUI;
