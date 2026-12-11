@@ -340,7 +340,7 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
         w.setBiome(ox,floor,oz,Biome.PLAINS);
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onMineBlock(BlockBreakEvent event) {
         Block block=event.getBlock(); World world=block.getWorld();
         if(!world.getName().equals(WORLD_NAME)) return;
@@ -440,5 +440,21 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
     @EventHandler public void onPlace(BlockPlaceEvent e) { if(!logged(e.getPlayer())) e.setCancelled(true); }
     @EventHandler public void onInteract(PlayerInteractEvent e) { if(!logged(e.getPlayer())) e.setCancelled(true); }
     @EventHandler public void onDamage(EntityDamageEvent e) { if(e.getEntity() instanceof Player p && god.contains(p.getUniqueId())) e.setCancelled(true); }
-    @Override public List<String> onTabComplete(CommandSender s, Command c, String a, String[] args) { return Collections.emptyList(); }
+    @Override public List<String> onTabComplete(CommandSender s, Command c, String alias, String[] args) {
+        if (!admin(s)) return Collections.emptyList();
+        String command = c.getName().toLowerCase(Locale.ROOT);
+        if (command.equals("tmadmin")) {
+            if (args.length == 1) return List.of("givecoins", "givexp", "setlevel", "unlockmine", "reset").stream()
+                    .filter(value -> value.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+            if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).sorted().toList();
+        }
+        if (command.equals("tmbalance")) {
+            if (args.length == 1) return List.of("set", "add", "take").stream()
+                    .filter(value -> value.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
+            if (args.length == 2) return Bukkit.getOnlinePlayers().stream().map(Player::getName).sorted().toList();
+        }
+        if (command.equals("terramine") && args.length == 1) return List.of("build");
+        if (command.equals("terramine") && args.length == 2) return List.of("all", "earth");
+        return Collections.emptyList();
+    }
 }
