@@ -608,8 +608,9 @@ public final class TerraMineMenu implements Listener {
                             List.of("§7Ежедневные, постоянные и сюжетные задания.", "§8Состав и награды будут утверждены отдельно."));
                     case 30 -> openProgressPage(player, "rewards", "Награды", Material.FIREWORK_STAR, 20261262,
                             List.of("§7Награды за прогресс и достижения.", "§8Получение наград пока не активировано."));
-                    case 32, 13, 16 -> openStatistics(player);
-                    case 34, 10 -> openHistory(player);
+                    
+                    case 10, 13, 16, 32 -> openStatistics(player);
+                    case 34 -> openHistory(player);
                     case 40 -> openSettings(player);
                     case 42 -> openHelp(player);
                     case 4 -> openStatistics(player);
