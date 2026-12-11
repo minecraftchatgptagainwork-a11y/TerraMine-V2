@@ -40,6 +40,7 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
     private YamlConfiguration users, reports, mutedData;
     private final Set<UUID> muted = ConcurrentHashMap.newKeySet();
     private final SecureRandom random = new SecureRandom();
+    private TerraMineMenu menu;
     private static final String WORLD_NAME = "TerraMine";
     private final Queue<BlockChange> buildQueue = new ArrayDeque<>();
     private boolean buildingWorld = false;
@@ -69,14 +70,16 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
         reports = YamlConfiguration.loadConfiguration(reportsFile);
         mutedData = YamlConfiguration.loadConfiguration(mutedFile);
         for (String id : mutedData.getStringList("players")) { try { muted.add(UUID.fromString(id)); } catch (IllegalArgumentException ignored) {} }
+        menu = new TerraMineMenu(this);
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String cmd : List.of("register","login","changepassword","god","fly","invsee","report","reports","reportresolve","unban","mute","unmute","terramine","tmresetpassword")) {
+        Bukkit.getPluginManager().registerEvents(menu, this);
+        for (String cmd : List.of("register","login","changepassword","god","fly","invsee","report","reports","reportresolve","unban","mute","unmute","terramine","tmresetpassword","menu","tmbalance","tmadmin")) {
             Objects.requireNonNull(getCommand(cmd), "Missing command " + cmd).setExecutor(this);
             getCommand(cmd).setTabCompleter(this);
         }
         getLogger().info("TerraMineCore включён. Язык: русский.");
     }
-    @Override public void onDisable() { save(users, usersFile); save(reports, reportsFile); mutedData.set("players", muted.stream().map(UUID::toString).toList()); save(mutedData, mutedFile); }
+    @Override public void onDisable() { if (menu != null) menu.shutdown(); save(users, usersFile); save(reports, reportsFile); mutedData.set("players", muted.stream().map(UUID::toString).toList()); save(mutedData, mutedFile); }
     private void save(YamlConfiguration y, File f) { try { y.save(f); } catch (Exception e) { getLogger().severe("Не удалось сохранить " + f.getName() + ": " + e.getMessage()); } }
     private String msg(String s) { return "§8[§bTerraMine§8] §f" + s; }
     private boolean admin(CommandSender s) { return s.hasPermission("terramine.admin"); }
@@ -160,6 +163,14 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
             if (a.length != 2 || !a[0].equals(a[1]) || a[0].length()<8 || a[0].length()>64) { p.sendMessage(msg("Использование: §e/changepassword <новый> <повтор>, минимум 8 символов.")); return true; }
             String id=p.getUniqueId().toString(), salt=salt(); try { users.set(id+".salt",salt); users.set(id+".hash",hash(a[0],Base64.getDecoder().decode(salt))); users.set(id+".fails",0); save(users,usersFile); p.sendMessage(msg("Пароль изменён.")); } catch(Exception ex){p.sendMessage(msg("Не удалось сменить пароль."));} return true;
         }
+        if (cmd.equals("menu")) {
+            if (!(s instanceof Player p)) { s.sendMessage("Команда доступна в игре."); return true; }
+            if (!logged(p)) { p.sendMessage(msg("Сначала войди в аккаунт.")); return true; }
+            menu.openMain(p);
+            return true;
+        }
+        if (cmd.equals("tmbalance")) { menu.handleBalanceCommand(s, a); return true; }
+        if (cmd.equals("tmadmin")) { menu.handleAdminCommand(s, a); return true; }
         if (cmd.equals("terramine")) {
             buildTerraMine(s, a);
             return true;
@@ -344,7 +355,10 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
         boolean allowed=mineIndex==0
             ? EnumSet.of(Material.DIRT,Material.COARSE_DIRT,Material.SAND,Material.GRAVEL,Material.PODZOL,Material.MUD,Material.ROOTED_DIRT,Material.MYCELIUM).contains(original)
             : original==themes[mineIndex].mine();
-        if(!allowed) return;
+        if(!allowed || !logged(event.getPlayer())) return;
+        if (event.getPlayer().getGameMode() == GameMode.SURVIVAL || event.getPlayer().getGameMode() == GameMode.ADVENTURE) {
+            if (menu != null) menu.recordMineBlock(event.getPlayer(), original);
+        }
         BlockData data=block.getBlockData().clone();
         Location location=block.getLocation();
         Bukkit.getScheduler().runTaskLater(this,()->{
@@ -364,11 +378,40 @@ public final class TerraMineCore extends JavaPlugin implements Listener, Command
         player.sendMessage(msg("Сначала войди или зарегистрируйся: §e/login§f или §e/register§f."));
     }
 
+    private void requestConfiguredResourcePack(Player player) {
+        String serverPack = Bukkit.getServer().getResourcePack();
+        if (serverPack != null && !serverPack.isBlank()) return; // Paper already sends the server.properties pack.
+        String url = getConfig().getString("resource-pack.url", "").trim();
+        String sha1 = getConfig().getString("resource-pack.sha1", "").trim().toLowerCase(Locale.ROOT);
+        if (url.isBlank()) return;
+        if (!url.startsWith("https://") || !sha1.matches("[0-9a-f]{40}")) {
+            getLogger().warning("Ресурс-пак не отправлен: укажи HTTPS URL и корректный SHA-1 (40 hex-символов) в config.yml.");
+            return;
+        }
+        try {
+            boolean required = getConfig().getBoolean("resource-pack.required", true);
+            player.setResourcePack(url, sha1, required);
+            getLogger().info("Отправлен ресурс-пак игроку " + player.getName() + (required ? " (обязательный)." : "."));
+        } catch (IllegalArgumentException ex) {
+            getLogger().warning("Не удалось отправить ресурс-пак: " + ex.getMessage());
+        }
+    }
+
     @EventHandler public void onJoin(PlayerJoinEvent e) {
         Player p=e.getPlayer(); authenticated.remove(p.getUniqueId());
         Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline() && !logged(p)) p.kickPlayer("Время на регистрацию или вход истекло (5 минут)."); }, 6000L);
+        Bukkit.getScheduler().runTaskLater(this, () -> { if (p.isOnline()) requestConfiguredResourcePack(p); }, 40L);
         if(users.contains(p.getUniqueId().toString())) p.sendMessage(msg("Войди: §e/login <пароль>§f."));
         else p.sendMessage(msg("Создай аккаунт: §e/register <пароль> <повтор>§f."));
+    }
+
+    @EventHandler public void onResourcePackStatus(PlayerResourcePackStatusEvent event) {
+        switch (event.getStatus()) {
+            case SUCCESSFULLY_LOADED -> getLogger().info("Ресурс-пак TerraMine загружен игроком " + event.getPlayer().getName() + ".");
+            case DECLINED -> getLogger().warning("Игрок " + event.getPlayer().getName() + " отклонил ресурс-пак TerraMine.");
+            case FAILED_DOWNLOAD -> getLogger().warning("Не удалось скачать ресурс-пак TerraMine для " + event.getPlayer().getName() + ". Проверь URL и SHA-1.");
+            default -> { }
+        }
     }
     @EventHandler public void onQuit(PlayerQuitEvent e) { authenticated.remove(e.getPlayer().getUniqueId()); god.remove(e.getPlayer().getUniqueId()); }
     @EventHandler public void onMove(PlayerMoveEvent e) {
